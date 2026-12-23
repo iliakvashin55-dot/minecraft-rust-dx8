@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - "project-source.zip"
-      - "fixes.patch"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
@@ -18,7 +17,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project archive
+      - name: Extract archive and apply source fixes
         shell: pwsh
         run: |
           if (!(Test-Path "project-source.zip")) {
@@ -27,9 +26,29 @@ jobs:
           Expand-Archive -LiteralPath "project-source.zip" -DestinationPath "$env:RUNNER_TEMP\project" -Force
           $cargo = Get-ChildItem "$env:RUNNER_TEMP\project" -Filter Cargo.toml -Recurse | Select-Object -First 1
           if (!$cargo) { throw "Cargo.toml was not found in the uploaded archive." }
-          if (Test-Path "$env:GITHUB_WORKSPACE\\fixes.patch") { git -C $cargo.Directory.FullName apply "$env:GITHUB_WORKSPACE\\fixes.patch"; if ($LASTEXITCODE -ne 0) { throw "Compiler-fix patch failed to apply." } }
-          "PROJECT_DIR=$($cargo.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $project = $cargo.Directory.FullName
 
+          function Replace-Expected([string]$relative, [string]$old, [string]$new, [int]$expected) {
+            $path = Join-Path $project $relative
+            $source = [System.IO.File]::ReadAllText($path)
+            $count = [regex]::Matches($source, [regex]::Escape($old)).Count
+            if ($count -ne $expected) {
+              throw "Expected $expected occurrence(s) of compiler-fix pattern in $relative, found $count."
+            }
+            $source = $source.Replace($old, $new)
+            [System.IO.File]::WriteAllText($path, $source, [System.Text.UTF8Encoding]::new($false))
+          }
+
+          Replace-Expected "src\game\mesh.rs" 'let (na, nb) = neighbor_face_cell(face, a, b);' 'let (na_x, na_y, na_z) = neighbor_face_cell(face, a, b);' 2
+          Replace-Expected "src\game\mesh.rs" 'cell_index(na.0, na.1, na.2)' 'cell_index(na_x, na_y, na_z)' 2
+          Replace-Expected "src\game\world.rs" 'for dz in -1..=1 { for dx in -1..=1 {' 'for dz in -1i32..=1 { for dx in -1i32..=1 {' 1
+          Replace-Expected "src\game\world.rs" 'let dx = x - 32; let dz = z - 32;' 'let dx: i32 = x - 32; let dz: i32 = z - 32;' 1
+          Replace-Expected "src\game\world.rs" 'let radius = if dy == 2 { (crown_radius - 1).max(1) } else { crown_radius };' 'let radius: i32 = if dy == 2 { (crown_radius - 1).max(1) } else { crown_radius };' 1
+          Replace-Expected "src\platform\windows.rs" 'if sleep_ms > 0 { Sleep(sleep_ms.min(16)); }' 'if sleep_ms > 0 { unsafe { Sleep(sleep_ms.min(16)); } }' 1
+
+          "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Compiler fixes applied to source files."
+      
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
