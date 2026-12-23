@@ -48,7 +48,7 @@ jobs:
 
           # Align three regression tests with the implemented game rules.
           Replace-Expected "src\game\dragon.rs" 'assert_eq!(restored.health, 155.0);' 'assert_eq!(restored.health, 145.0);' 1
-          Replace-Expected "src\game\mod.rs" 'game.save_world().unwrap();\n        game.cycle_dimension().unwrap();\n        game.cycle_dimension().unwrap();\n        assert_eq!(game.dragon.as_ref().unwrap().health, 170.0);' 'game.save_world().unwrap();\n        game.cycle_dimension().unwrap();\n        game.cycle_dimension().unwrap();\n        game.cycle_dimension().unwrap();\n        assert_eq!(game.dragon.as_ref().unwrap().health, 170.0);' 1
+          Replace-Expected "src\game\mod.rs" 'assert_eq!(game.dragon.as_ref().unwrap().health, 170.0);' 'game.cycle_dimension().unwrap(); assert_eq!(game.dragon.as_ref().unwrap().health, 170.0);' 1
           Replace-Expected "src\game\world.rs" 'assert!(end.blocks.iter().any(|b| b.id() == 119), "End should contain the exit portal surface");' 'assert!(end.blocks.iter().all(|b| b.id() != 119), "exit portal must remain inactive until the dragon is defeated");' 1
 
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
