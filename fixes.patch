@@ -1,6 +1,8 @@
+diff --git a/src/game/mesh.rs b/src/game/mesh.rs
+index ed959af..4da0d64 100644
 --- a/src/game/mesh.rs
 +++ b/src/game/mesh.rs
-@@ -228,8 +228,8 @@
+@@ -228,8 +228,8 @@ fn emit_full_cube_faces(mesh: &mut Mesh, world: &World, block: Block, x: i32, y:
              let neighbor_shape = block_occupancy_at(world, nx, ny, nz, neighbor);
              for b in 0..SHAPE_RES {
                  for a in 0..SHAPE_RES {
@@ -11,7 +13,7 @@
                  }
              }
          }
-@@ -338,8 +338,8 @@
+@@ -338,8 +338,8 @@ pub fn build_chunk_mesh(world: &World, chunk_x: usize, chunk_y: usize, chunk_z:
                                  } else {
                                      // Across a block boundary, test the exact
                                      // opposing micro-cell of the neighboring model.
@@ -22,9 +24,11 @@
                                  };
                                  mask[b][a] = exposed;
                              }
+diff --git a/src/game/world.rs b/src/game/world.rs
+index aaf1d68..34a92b5 100644
 --- a/src/game/world.rs
 +++ b/src/game/world.rs
-@@ -528,7 +528,7 @@
+@@ -528,7 +528,7 @@ impl World {
              }
              // Only two obsidian spikes have iron-bar cages in the classic End.
              if pillar == 2 || pillar == 7 {
@@ -33,8 +37,7 @@
                      if dx.abs() == 1 || dz.abs() == 1 {
                          self.set_raw(px + dx, surface + height, pz + dz, Block::from_legacy(101, 0));
                      }
-@@ -543,7 +543,7 @@
-         // Inactive exit fountain. The 3x3 portal surface is enabled only
+@@ -543,7 +543,7 @@ impl World {
          // after the dragon is defeated, as in the original progression.
          let center_surface = self.end_surface_height(32, 32).unwrap_or(68);
          for z in 29..=35 { for x in 29..=35 {
@@ -43,7 +46,7 @@
              if dx.abs() == 3 || dz.abs() == 3 {
                  self.set_raw(x, center_surface + 1, z, Block::BEDROCK);
              }
-@@ -744,7 +744,7 @@
+@@ -744,7 +744,7 @@ impl World {
                  }
                  let crown_y = surface + trunk_height;
                  for dy in -1..=2 {
@@ -52,9 +55,11 @@
                      for dz in -radius..=radius {
                          for dx in -radius..=radius {
                              if dx.abs() + dz.abs() > radius + 1 { continue; }
+diff --git a/src/platform/windows.rs b/src/platform/windows.rs
+index 7ad5178..3e63fba 100644
 --- a/src/platform/windows.rs
 +++ b/src/platform/windows.rs
-@@ -409,7 +409,7 @@
+@@ -409,7 +409,7 @@ pub fn run() -> Result<(), String> {
          if frame_elapsed < frame_budget {
              let remaining = frame_budget - frame_elapsed;
              let sleep_ms = remaining.as_millis() as u32;
