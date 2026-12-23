@@ -22,8 +22,6 @@
                                  };
                                  mask[b][a] = exposed;
                              }
---- a/src/game/world.rs
-+++ b/src/game/world.rs
 @@ -528,7 +528,7 @@
              }
              // Only two obsidian spikes have iron-bar cages in the classic End.
@@ -34,6 +32,7 @@
                          self.set_raw(px + dx, surface + height, pz + dz, Block::from_legacy(101, 0));
                      }
 @@ -543,7 +543,7 @@
+         // Inactive exit fountain. The 3x3 portal surface is enabled only
          // after the dragon is defeated, as in the original progression.
          let center_surface = self.end_surface_height(32, 32).unwrap_or(68);
          for z in 29..=35 { for x in 29..=35 {
@@ -51,8 +50,6 @@
                      for dz in -radius..=radius {
                          for dx in -radius..=radius {
                              if dx.abs() + dz.abs() > radius + 1 { continue; }
---- a/src/platform/windows.rs
-+++ b/src/platform/windows.rs
 @@ -409,7 +409,7 @@
          if frame_elapsed < frame_budget {
              let remaining = frame_budget - frame_elapsed;
@@ -61,4 +58,3 @@
 +            if sleep_ms > 0 { unsafe { Sleep(sleep_ms.min(16)); } }
          }
      }
-     game.save_world()?;
