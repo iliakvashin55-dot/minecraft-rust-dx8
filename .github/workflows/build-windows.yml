@@ -70,14 +70,12 @@ jobs:
           if ([regex]::Matches($gameSource, [regex]::Escape($shardOld)).Count -ne 1) { throw "Expected one prismarine shard placeholder." }
           $gameSource = $gameSource.Replace($sugarOld, 'stack(353, 0, 1)')
           $gameSource = $gameSource.Replace($shardOld, 'stack(409, 0, count(1, 3))')
-          $spawnPattern = '(?m)^([ \t]*)self\.mobs\.push\(Mob::new_kind\(kind, id, position, self\.next_random\(\)\)\);$'
-          $spawnMatches = [regex]::Matches($gameSource, $spawnPattern)
-          if ($spawnMatches.Count -ne 2) { throw "Expected two nested mutable-borrow spawn sites, found $($spawnMatches.Count)." }
-          $gameSource = [regex]::Replace($gameSource, $spawnPattern, [System.Text.RegularExpressions.MatchEvaluator]{
-            param($match)
-            $indent = $match.Groups[1].Value
-            return $indent + 'let seed = self.next_random();' + [Environment]::NewLine + $indent + 'self.mobs.push(Mob::new_kind(kind, id, position, seed));'
-          })
+          $spawnA = '        self.mobs.push(Mob::new_kind(kind, id, position, self.next_random()));'
+          $spawnB = '            self.mobs.push(Mob::new_kind(kind, id, position, self.next_random()));'
+          if ([regex]::Matches($gameSource, [regex]::Escape($spawnA)).Count -ne 1) { throw "Expected one first nested mutable-borrow spawn site." }
+          if ([regex]::Matches($gameSource, [regex]::Escape($spawnB)).Count -ne 1) { throw "Expected one second nested mutable-borrow spawn site." }
+          $gameSource = $gameSource.Replace($spawnA, ('        let seed = self.next_random();' + [Environment]::NewLine + '        self.mobs.push(Mob::new_kind(kind, id, position, seed));'))
+          $gameSource = $gameSource.Replace($spawnB, ('            let seed = self.next_random();' + [Environment]::NewLine + '            self.mobs.push(Mob::new_kind(kind, id, position, seed));'))
           [IO.File]::WriteAllText($gamePath, $gameSource, [Text.UTF8Encoding]::new($false))
 
           $generatorPath = Join-Path $project "tools\generate_mob_textures.py"
