@@ -40,8 +40,24 @@ jobs:
           }
 
           # Load Direct3D 8 from the Windows system directory and report the real Win32 loader error.
-          Replace-Expected "src\renderer\dx8.rs" '    fn LoadLibraryW(name: *const u16) -> *mut c_void;' '    fn GetSystemDirectoryW(buffer: *mut u16, size: u32) -> u32;`n    fn GetLastError() -> u32;`n    fn LoadLibraryW(name: *const u16) -> *mut c_void;' 1
-          Replace-Expected "src\renderer\dx8.rs" '        let dll_name: Vec<u16> = "d3d8.dll".encode_utf16().chain(Some(0)).collect();' '        let mut system_dir = vec![0u16; 32768];`n        let system_dir_len = GetSystemDirectoryW(system_dir.as_mut_ptr(), system_dir.len() as u32);`n        if system_dir_len == 0 { return Err(format!("GetSystemDirectoryW failed (Win32 error {}).", GetLastError())); }`n        if system_dir_len as usize >= system_dir.len() { return Err("Windows system directory path exceeded the loader buffer.".into()); }`n        system_dir.truncate(system_dir_len as usize);`n        if system_dir.last().copied() != Some(b''\'' as u16) { system_dir.push(b''\'' as u16); }`n        system_dir.extend("d3d8.dll".encode_utf16());`n        system_dir.push(0);' 1
+          $newExtern = @(
+            '    fn GetSystemDirectoryW(buffer: *mut u16, size: u32) -> u32;'
+            '    fn GetLastError() -> u32;'
+            '    fn LoadLibraryW(name: *const u16) -> *mut c_void;'
+          ) -join [Environment]::NewLine
+          Replace-Expected "src\renderer\dx8.rs" '    fn LoadLibraryW(name: *const u16) -> *mut c_void;' $newExtern 1
+
+          $newLoader = @(
+            '        let mut system_dir = vec![0u16; 32768];'
+            '        let system_dir_len = GetSystemDirectoryW(system_dir.as_mut_ptr(), system_dir.len() as u32);'
+            '        if system_dir_len == 0 { return Err(format!("GetSystemDirectoryW failed (Win32 error {}).", GetLastError())); }'
+            '        if system_dir_len as usize >= system_dir.len() { return Err("Windows system directory path exceeded the loader buffer.".into()); }'
+            '        system_dir.truncate(system_dir_len as usize);'
+            '        if system_dir.last().copied() != Some(0x5C) { system_dir.push(0x5C); }'
+            '        system_dir.extend("d3d8.dll".encode_utf16());'
+            '        system_dir.push(0);'
+          ) -join [Environment]::NewLine
+          Replace-Expected "src\renderer\dx8.rs" '        let dll_name: Vec<u16> = "d3d8.dll".encode_utf16().chain(Some(0)).collect();' $newLoader 1
           Replace-Expected "src\renderer\dx8.rs" 'let dll = LoadLibraryW(dll_name.as_ptr());' 'let dll = LoadLibraryW(system_dir.as_ptr());' 1
           Replace-Expected "src\renderer\dx8.rs" 'if dll.is_null() { return Err("Windows could not load d3d8.dll. The Direct3D 8 runtime is unavailable.".into()); }' 'if dll.is_null() { let error = GetLastError(); return Err(format!("Could not load System32\\d3d8.dll (Win32 error {}). The 64-bit Direct3D 8 runtime is unavailable or failed to load.", error)); }' 1
 
