@@ -1,0 +1,57 @@
+name: Build Windows x64 game
+
+on:
+  push:
+    paths:
+      - "project-source.zip"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        shell: pwsh
+        run: |
+          if (!(Test-Path "project-source.zip")) {
+            throw "Upload the project archive as project-source.zip to the repository root."
+          }
+          Expand-Archive -LiteralPath "project-source.zip" -DestinationPath "$env:RUNNER_TEMP\project" -Force
+          $cargo = Get-ChildItem "$env:RUNNER_TEMP\project" -Filter Cargo.toml -Recurse | Select-Object -First 1
+          if (!$cargo) { throw "Cargo.toml was not found in the uploaded archive." }
+          "PROJECT_DIR=$($cargo.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Run tests
+        shell: pwsh
+        run: cargo test --manifest-path "$env:PROJECT_DIR\Cargo.toml" --target x86_64-pc-windows-msvc --release -- --test-threads=1
+
+      - name: Build optimized EXE
+        shell: pwsh
+        run: cargo build --manifest-path "$env:PROJECT_DIR\Cargo.toml" --target x86_64-pc-windows-msvc --release
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:PROJECT_DIR "target\x86_64-pc-windows-msvc\release\mc12_dx8_game.exe"
+          if (!(Test-Path $exe)) { throw "Build finished but expected EXE was not found: $exe" }
+          Get-Item $exe | Format-List FullName,Length
+
+      - name: Upload playable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-rust-dx8-windows-x64
+          path: ${{ env.PROJECT_DIR }}/target/x86_64-pc-windows-msvc/release/mc12_dx8_game.exe
+          if-no-files-found: error
+          retention-days: 14
