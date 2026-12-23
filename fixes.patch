@@ -22,6 +22,8 @@
                                  };
                                  mask[b][a] = exposed;
                              }
+--- a/src/game/world.rs
++++ b/src/game/world.rs
 @@ -528,7 +528,7 @@
              }
              // Only two obsidian spikes have iron-bar cages in the classic End.
@@ -50,6 +52,8 @@
                      for dz in -radius..=radius {
                          for dx in -radius..=radius {
                              if dx.abs() + dz.abs() > radius + 1 { continue; }
+--- a/src/platform/windows.rs
++++ b/src/platform/windows.rs
 @@ -409,7 +409,7 @@
          if frame_elapsed < frame_budget {
              let remaining = frame_budget - frame_elapsed;
@@ -58,3 +62,4 @@
 +            if sleep_ms > 0 { unsafe { Sleep(sleep_ms.min(16)); } }
          }
      }
+     game.save_world()?;
