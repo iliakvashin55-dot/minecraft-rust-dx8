@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "project-source.zip"
+      - "fixes.patch"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
@@ -26,6 +27,7 @@ jobs:
           Expand-Archive -LiteralPath "project-source.zip" -DestinationPath "$env:RUNNER_TEMP\project" -Force
           $cargo = Get-ChildItem "$env:RUNNER_TEMP\project" -Filter Cargo.toml -Recurse | Select-Object -First 1
           if (!$cargo) { throw "Cargo.toml was not found in the uploaded archive." }
+          if (Test-Path "$env:GITHUB_WORKSPACE\\fixes.patch") { git -C $cargo.Directory.FullName apply "$env:GITHUB_WORKSPACE\\fixes.patch"; if ($LASTEXITCODE -ne 0) { throw "Compiler-fix patch failed to apply." } }
           "PROJECT_DIR=$($cargo.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Install Rust stable
