@@ -70,12 +70,11 @@ jobs:
           if ([regex]::Matches($gameSource, [regex]::Escape($shardOld)).Count -ne 1) { throw "Expected one prismarine shard placeholder." }
           $gameSource = $gameSource.Replace($sugarOld, 'stack(353, 0, 1)')
           $gameSource = $gameSource.Replace($shardOld, 'stack(409, 0, count(1, 3))')
-          $spawnPattern = '(?m)^([ \t]*)self\.mobs\.push\(Mob::new_kind\(kind, id, position, self\.next_random\(\)\)\);$'
+          $spawnPattern = '(?m)^([ \t]*)self\.mobs\.push\(Mob::new_kind\(kind, id, position, self\.next_random\(\)\)\);\r?\n'
           $spawnMatches = [regex]::Matches($gameSource, $spawnPattern)
           if ($spawnMatches.Count -ne 2) { throw "Expected two mob spawn borrow sites; found $($spawnMatches.Count)." }
-          $spawnReplacement = '$1let seed = self.next_random();' + [Environment]::NewLine + '$1self.mobs.push(Mob::new_kind(kind, id, position, seed));'
+          $spawnReplacement = '$1let seed = self.next_random();' + [Environment]::NewLine + '$1self.mobs.push(Mob::new_kind(kind, id, position, seed));' + [Environment]::NewLine
           $gameSource = [regex]::Replace($gameSource, $spawnPattern, $spawnReplacement)
-
           [IO.File]::WriteAllText($gamePath, $gameSource, [Text.UTF8Encoding]::new($false))
 
           $generatorPath = Join-Path $project "tools\generate_mob_textures.py"
