@@ -1,0 +1,64 @@
+--- a/src/game/mesh.rs
++++ b/src/game/mesh.rs
+@@ -228,8 +228,8 @@
+             let neighbor_shape = block_occupancy_at(world, nx, ny, nz, neighbor);
+             for b in 0..SHAPE_RES {
+                 for a in 0..SHAPE_RES {
+-                    let (na, nb) = neighbor_face_cell(face, a, b);
+-                    mask[b][a] = !neighbor_shape[cell_index(na.0, na.1, na.2)];
++                    let (na_x, na_y, na_z) = neighbor_face_cell(face, a, b);
++                    mask[b][a] = !neighbor_shape[cell_index(na_x, na_y, na_z)];
+                 }
+             }
+         }
+@@ -338,8 +338,8 @@
+                                 } else {
+                                     // Across a block boundary, test the exact
+                                     // opposing micro-cell of the neighboring model.
+-                                    let (na, nb) = neighbor_face_cell(face, a, b);
+-                                    !neighbor_shapes[face][cell_index(na.0, na.1, na.2)]
++                                    let (na_x, na_y, na_z) = neighbor_face_cell(face, a, b);
++                                    !neighbor_shapes[face][cell_index(na_x, na_y, na_z)]
+                                 };
+                                 mask[b][a] = exposed;
+                             }
+--- a/src/game/world.rs
++++ b/src/game/world.rs
+@@ -528,7 +528,7 @@
+             }
+             // Only two obsidian spikes have iron-bar cages in the classic End.
+             if pillar == 2 || pillar == 7 {
+-                for dz in -1..=1 { for dx in -1..=1 {
++                for dz in -1i32..=1 { for dx in -1i32..=1 {
+                     if dx.abs() == 1 || dz.abs() == 1 {
+                         self.set_raw(px + dx, surface + height, pz + dz, Block::from_legacy(101, 0));
+                     }
+@@ -543,7 +543,7 @@
+         // after the dragon is defeated, as in the original progression.
+         let center_surface = self.end_surface_height(32, 32).unwrap_or(68);
+         for z in 29..=35 { for x in 29..=35 {
+-            let dx = x - 32; let dz = z - 32;
++            let dx: i32 = x - 32; let dz: i32 = z - 32;
+             if dx.abs() == 3 || dz.abs() == 3 {
+                 self.set_raw(x, center_surface + 1, z, Block::BEDROCK);
+             }
+@@ -744,7 +744,7 @@
+                 }
+                 let crown_y = surface + trunk_height;
+                 for dy in -1..=2 {
+-                    let radius = if dy == 2 { (crown_radius - 1).max(1) } else { crown_radius };
++                    let radius: i32 = if dy == 2 { (crown_radius - 1).max(1) } else { crown_radius };
+                     for dz in -radius..=radius {
+                         for dx in -radius..=radius {
+                             if dx.abs() + dz.abs() > radius + 1 { continue; }
+--- a/src/platform/windows.rs
++++ b/src/platform/windows.rs
+@@ -409,7 +409,7 @@
+         if frame_elapsed < frame_budget {
+             let remaining = frame_budget - frame_elapsed;
+             let sleep_ms = remaining.as_millis() as u32;
+-            if sleep_ms > 0 { Sleep(sleep_ms.min(16)); }
++            if sleep_ms > 0 { unsafe { Sleep(sleep_ms.min(16)); } }
+         }
+     }
+     game.save_world()?;
